@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Desafío 3 — Propagación del Error</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="description" content="Dos ejercicios resueltos: decaimiento de C-14 y ley de enfriamiento de Newton, con propagación del error." />
+  <style>
+    /* Detalles de tipografía/anchos para una lectura agradable */
+    :root { --maxw: 980px; }
+    .container-like { max-width: var(--maxw); }
+    .mono { font-variant-ligatures: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <header class="sticky top-0 z-10 backdrop-blur bg-white/75 border-b">
+    <div class="container-like mx-auto px-4 py-3 flex items-center justify-between">
+      <h1 class="text-xl sm:text-2xl font-bold">DESAFÍO 3 · Propagación del Error</h1>
+      <span class="text-sm text-slate-600">Bautista Mollo Denzel Guden</span>
+    </div>
+  </header>
+
+  <main class="container-like mx-auto px-4 py-6 space-y-8">
+    <!-- Intro -->
+    <section class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-2">Instrucciones</h2>
+      <p class="text-slate-700">
+        Esta página resuelve dos problemas clásicos aplicando modelos exponenciales y permite, opcionalmente,
+        estimar la <b>propagación del error</b> a partir de incertidumbres de entrada.
+      </p>
+      <ul class="list-disc ml-6 mt-3 text-slate-700">
+        <li>Problema 1: datación por <i>Carbono-14</i>.</li>
+        <li>Problema 2: <i>Ley de enfriamiento de Newton</i> para estimar la hora de muerte.</li>
+      </ul>
+    </section>
+
+    <!-- PROBLEMA 1 -->
+    <section id="p1" class="bg-white rounded-2xl shadow p-6">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <h2 class="text-xl font-bold">Problema 1 — Datación por Carbono-14</h2>
+        <button id="p1Reset" class="text-sm px-3 py-1.5 rounded-xl border hover:bg-slate-50">Restablecer</button>
+      </div>
+
+      <p class="mt-2 text-slate-700">
+        El decaimiento se modela como <span class="font-mono">f(t) = f(0) e^{k t}</span>, con vida media
+        <span class="font-mono">H = 5730</span> años. Se midió que la muestra conserva
+        <span class="font-mono">R = 0.7745</span> de su carbono-14 inicial.
+      </p>
+
+      <div class="grid sm:grid-cols-2 gap-4 mt-5">
+        <div class="p-4 rounded-xl bg-slate-50">
+          <h3 class="font-semibold mb-3">Parámetros</h3>
+          <label class="block text-sm mb-1">Vida media H (años)</label>
+          <input id="p1H" type="number" step="1" class="w-full px-3 py-2 rounded-lg border" value="5730" />
+          <label class="block text-sm mt-3 mb-1">Fracción medida R = f(t)/f(0)</label>
+          <input id="p1R" type="number" step="0.0001" class="w-full px-3 py-2 rounded-lg border" value="0.7745" />
+
+          <details class="mt-4">
+            <summary class="cursor-pointer text-sm text-slate-600">Propagación del error (opcional)</summary>
+            <div class="grid grid-cols-2 gap-3 mt-3">
+              <div>
+                <label class="block text-xs mb-1">±ΔH (años)</label>
+                <input id="p1dH" type="number" step="1" class="w-full px-3 py-2 rounded-lg border" value="0" />
+              </div>
+              <div>
+                <label class="block text-xs mb-1">±ΔR</label>
+                <input id="p1dR" type="number" step="0.0001" class="w-full px-3 py-2 rounded-lg border" value="0" />
+              </div>
+            </div>
+            <p class="text-xs mt-2 text-slate-600">
+              Fórmula analítica: <span class="font-mono">k = ln(1/2)/H</span>,
+              <span class="font-mono">t = ln(R)/k = H·ln(R)/ln(1/2)</span><br/>
+              Incertidumbre: 
+              <span class="font-mono">∂t/∂R = H/(ln(1/2)·R)</span>, 
+              <span class="font-mono">∂t/∂H = ln(R)/ln(1/2)</span>,
+              <span class="font-mono">Δt = √[(∂t/∂R·ΔR)² + (∂t/∂H·ΔH)²]</span>.
+            </p>
+          </details>
+
+          <button id="p1Calc" class="mt-4 w-full bg-slate-900 text-white rounded-xl py-2.5 hover:bg-black">
+            Calcular
+          </button>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50">
+          <h3 class="font-semibold mb-3">Resultado</h3>
+          <div class="text-sm text-slate-700 space-y-2">
+            <p><b>Constante k:</b> <span id="p1k" class="font-mono">—</span> 1/año</p>
+            <p><b>Edad estimada t:</b> <span id="p1t" class="font-mono">—</span> años</p>
+            <p class="text-slate-600"><span id="p1err" class="hidden">
+              <b>Propagación de error:</b> t = <span id="p1tpm" class="font-mono"></span> años (±1σ)
+            </span></p>
+            <hr class="my-2" />
+            <p class="text-slate-600 text-xs">
+              Con los datos del enunciado (H=5730, R=0.7745) se obtiene ≈ <b>2112 años</b>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROBLEMA 2 -->
+    <section id="p2" class="bg-white rounded-2xl shadow p-6">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <h2 class="text-xl font-bold">Problema 2 — Ley de Enfriamiento de Newton</h2>
+        <button id="p2Reset" class="text-sm px-3 py-1.5 rounded-xl border hover:bg-slate-50">Restablecer</button>
+      </div>
+
+      <p class="mt-2 text-slate-700">
+        Modelo: <span class="font-mono">T(t) = T_s + (T_0 - T_s)e^{-k t}</span>.
+        Un oficial encuentra el cuerpo a las <b>21:18</b> con <b>79.5°F</b>; una hora después <b>78.0°F</b>.
+        Temperatura ambiente <b>T<sub>s</sub>=69°F</b> y temperatura normal previa <b>T<sub>0</sub>=98.6°F</b>.
+        Estimar la hora de muerte.
+      </p>
+
+      <div class="grid sm:grid-cols-2 gap-4 mt-5">
+        <div class="p-4 rounded-xl bg-slate-50">
+          <h3 class="font-semibold mb-3">Datos</h3>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm mb-1">T<sub>s</sub> (°F)</label>
+              <input id="p2Ts" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border" value="69.0" />
+            </div>
+            <div>
+              <label class="block text-sm mb-1">T<sub>0</sub> (°F)</label>
+              <input id="p2T0" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border" value="98.6" />
+            </div>
+            <div>
+              <label class="block text-sm mb-1">Medición 1 (°F) a t=0 (21:18)</label>
+              <input id="p2T1" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border" value="79.5" />
+            </div>
+            <div>
+              <label class="block text-sm mb-1">Medición 2 (°F) a t=1 h</label>
+              <input id="p2T2" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border" value="78.0" />
+            </div>
+          </div>
+
+          <details class="mt-4">
+            <summary class="cursor-pointer text-sm text-slate-600">Propagación del error (opcional)</summary>
+            <p class="text-xs mt-2 text-slate-600">
+              Se usa simulación Monte Carlo (independiente, gaussiana) con ±incertidumbre (1σ) en temperaturas.
+            </p>
+            <div class="grid grid-cols-2 gap-3 mt-2">
+              <div>
+                <label class="block text-xs mb-1">σ(T<sub>s</sub>)</label>
+                <input id="p2sTs" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border" value="0" />
+              </div>
+              <div>
+                <label class="block text-xs mb-1">σ(T<sub>0</sub>)</label>
+                <input id="p2sT0" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border" value="0" />
+              </div>
+              <div>
+                <label class="block text-xs mb-1">σ(Medición 1)</label>
+                <input id="p2sT1" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border" value="0" />
+              </div>
+              <div>
+                <label class="block text-xs mb-1">σ(Medición 2)</label>
+                <input id="p2sT2" type="number" step="0.1" class="w-full px-3 py-2 rounded-lg border" value="0" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs mb-1">Muestras Monte Carlo</label>
+                <input id="p2N" type="number" step="100" class="w-full px-3 py-2 rounded-lg border" value="5000" />
+              </div>
+            </div>
+          </details>
+
+          <button id="p2Calc" class="mt-4 w-full bg-slate-900 text-white rounded-xl py-2.5 hover:bg-black">
+            Calcular
+          </button>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50">
+          <h3 class="font-semibold mb-3">Resultado</h3>
+          <div class="text-sm text-slate-700 space-y-2">
+            <p><b>Constante k:</b> <span id="p2k" class="font-mono">—</span> 1/h</p>
+            <p><b>Tiempo desde la muerte hasta 21:18:</b> <span id="p2Delta" class="font-mono">—</span> h</p>
+            <p><b>Hora de muerte estimada:</b> <span id="p2Time" class="font-mono">—</span></p>
+            <p class="text-slate-600"><span id="p2err" class="hidden">
+              <b>Propagación de error:</b> Δ = <span id="p2DeltaMC" class="font-mono"></span> h (±1σ),
+              hora ≈ <span id="p2TimeMC" class="font-mono"></span>
+            </span></p>
+            <hr class="my-2" />
+            <p class="text-slate-600 text-xs">
+              Con los datos del enunciado se obtiene k ≈ 0.15415 1/h, Δ ≈ 6.72 h y hora de muerte ≈ <b>14:35</b> (2:35 PM).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Conclusión -->
+    <section class="bg-white rounded-2xl shadow p-6">
+      <h2 class="text-lg font-semibold mb-2">Notas finales</h2>
+      <ul class="list-disc ml-6 text-slate-700">
+        <li>Todos los cálculos se hacen en doble precisión (JavaScript, <span class="font-mono">Number</span>).</li>
+        <li>Botones “Restablecer” vuelven a los valores del enunciado.</li>
+        <li>Los resultados con incertidumbre se reportan como ±1σ.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="py-8 text-center text-xs text-slate-500">
+    Hecho con Tailwind + JavaScript. ©
+  </footer>
+
+  <!-- === LÓGICA JS === -->
+  <script>
+    // Utilidades
+    const fmt = (x, d=6) => Number.isFinite(x) ? x.toFixed(d) : '—';
+    const clampN = (n, min, max) => Math.max(min, Math.min(max, n));
+
+    /* =======================
+       PROBLEMA 1: C-14
+       ======================= */
+    function problem1Calc() {
+      const H  = parseFloat(document.getElementById('p1H').value);
+      const R  = parseFloat(document.getElementById('p1R').value);
+      const dH = parseFloat(document.getElementById('p1dH').value);
+      const dR = parseFloat(document.getElementById('p1dR').value);
+
+      // k y t exactos
+      const k = Math.log(0.5)/H;
+      const t = Math.log(R)/k; // = H*ln(R)/ln(1/2)
+
+      // Desplegar
+      document.getElementById('p1k').textContent = fmt(k, 12);
+      document.getElementById('p1t').textContent = fmt(t, 3);
+
+      // Propagación de error analítica
+      const errBox = document.getElementById('p1err');
+      if ((dH > 0) || (dR > 0)) {
+        const dtdR = H / (Math.log(0.5) * R);
+        const dtdH = Math.log(R) / Math.log(0.5);
+        const dt = Math.sqrt( (dtdR*dR)**2 + (dtdH*dH)**2 );
+        document.getElementById('p1tpm').textContent = `${fmt(t,3)} ± ${fmt(dt,3)}`;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+    }
+
+    function problem1Reset() {
+      document.getElementById('p1H').value = 5730;
+      document.getElementById('p1R').value = 0.7745;
+      document.getElementById('p1dH').value = 0;
+      document.getElementById('p1dR').value = 0;
+      problem1Calc();
+    }
+
+    /* =======================
+       PROBLEMA 2: ENFRIAMIENTO
+       ======================= */
+    function p2Core(Ts, T0, T1, T2) {
+      // y = T - Ts.  e^{-k} = y(t+1)/y(t)
+      const ratio = (T2 - Ts) / (T1 - Ts);
+      const k = -Math.log(ratio);
+      // Δ: tiempo desde la muerte hasta la 1ª medición
+      const Delta = (1/k) * Math.log( (T0 - Ts) / (T1 - Ts) );
+      return { k, Delta };
+    }
+
+    function formatBackTime(deltaHours) {
+      // Resta delta (h) a la hora 21:18
+      const base = new Date();
+      base.setHours(21, 18, 0, 0); // 21:18
+      const millis = deltaHours * 3600 * 1000;
+      const t = new Date(base.getTime() - millis);
+
+      const hh = String(t.getHours()).padStart(2,'0');
+      const mm = String(t.getMinutes()).padStart(2,'0');
+      // Versión amigable 12h
+      const hour12 = ((t.getHours()+11)%12)+1;
+      const ampm = t.getHours() >= 12 ? 'PM' : 'AM';
+      return { hhmm: `${hh}:${mm}`, human: `${hour12}:${mm} ${ampm}` };
+    }
+
+    function problem2Calc() {
+      const Ts = parseFloat(document.getElementById('p2Ts').value);
+      const T0 = parseFloat(document.getElementById('p2T0').value);
+      const T1 = parseFloat(document.getElementById('p2T1').value);
+      const T2 = parseFloat(document.getElementById('p2T2').value);
+
+      const sTs = parseFloat(document.getElementById('p2sTs').value);
+      const sT0 = parseFloat(document.getElementById('p2sT0').value);
+      const sT1 = parseFloat(document.getElementById('p2sT1').value);
+      const sT2 = parseFloat(document.getElementById('p2sT2').value);
+      const N   = clampN(parseInt(document.getElementById('p2N').value || '0', 10), 100, 200000);
+
+      // Cálculo nominal
+      const {k, Delta} = p2Core(Ts, T0, T1, T2);
+      document.getElementById('p2k').textContent = fmt(k, 6);
+      document.getElementById('p2Delta').textContent = fmt(Delta, 3);
+      const timeFmt = formatBackTime(Delta);
+      document.getElementById('p2Time').textContent = `${timeFmt.hhmm} (${timeFmt.human})`;
+
+      // Monte Carlo (si hay σ > 0)
+      const errBox = document.getElementById('p2err');
+      if (sTs>0 || sT0>0 || sT1>0 || sT2>0) {
+        const rngN = (mu, sigma) => mu + sigma * Math.sqrt(-2*Math.log(Math.random())) * Math.cos(2*Math.PI*Math.random());
+        const deltas = new Float64Array(N);
+        for (let i=0; i<N; i++) {
+          const Ts_ = rngN(Ts, sTs);
+          const T0_ = rngN(T0, sT0);
+          const T1_ = rngN(T1, sT1);
+          const T2_ = rngN(T2, sT2);
+          // Evitar valores no físicos que rompan el modelo
+          if ((T1_ - Ts_) <= 0 || (T2_ - Ts_) <= 0) { deltas[i] = NaN; continue; }
+          const out = p2Core(Ts_, T0_, T1_, T2_);
+          deltas[i] = out.Delta;
+        }
+        // Estadísticos
+        const ok = [...deltas].filter(Number.isFinite);
+        const mean = ok.reduce((a,b)=>a+b,0)/ok.length;
+        const std  = Math.sqrt(ok.reduce((a,b)=>a+(b-mean)*(b-mean),0)/(ok.length-1));
+        document.getElementById('p2DeltaMC').textContent = `${fmt(mean,3)} ± ${fmt(std,3)}`;
+        const tf = formatBackTime(mean);
+        document.getElementById('p2TimeMC').textContent = `${tf.hhmm} (${tf.human})`;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+    }
+
+    function problem2Reset() {
+      document.getElementById('p2Ts').value = 69.0;
+      document.getElementById('p2T0').value = 98.6;
+      document.getElementById('p2T1').value = 79.5;
+      document.getElementById('p2T2').value = 78.0;
+      document.getElementById('p2sTs').value = 0;
+      document.getElementById('p2sT0').value = 0;
+      document.getElementById('p2sT1').value = 0;
+      document.getElementById('p2sT2').value = 0;
+      document.getElementById('p2N').value   = 5000;
+      problem2Calc();
+    }
+
+    // Listeners
+    document.getElementById('p1Calc').addEventListener('click', problem1Calc);
+    document.getElementById('p1Reset').addEventListener('click', problem1Reset);
+    document.getElementById('p2Calc').addEventListener('click', problem2Calc);
+    document.getElementById('p2Reset').addEventListener('click', problem2Reset);
+
+    // Correr con valores por defecto
+    problem1Calc();
+    problem2Calc();
+  </script>
+</body>
+</html>
